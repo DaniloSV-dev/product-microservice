@@ -1,10 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { PrismaService } from '../prisma.service.js';
 import { PaginationDto } from '../common/dtos/pagination.dto.js';
 import { getPaginationMeta } from '../common/helpers/pagination.helper.js';
 import { validateUpdateData } from '../common/helpers/validate-update.helper.js';
+import { RpcException } from '@nestjs/microservices';
 
 @Injectable()
 export class ProductsService {
@@ -37,7 +38,10 @@ export class ProductsService {
       where: { id, available: true },
     });
     if (!product) {
-      throw new NotFoundException(`producto with id "${id}" not found`);
+      throw new RpcException({
+        status: 404,
+        message: `producto with id "${id}" not found`,
+      });
     }
     return product;
   }
@@ -71,5 +75,24 @@ export class ProductsService {
     /* return this.prisma.product.delete({
       where: { id },
     });*/
+  }
+
+  async validateProducts(ids: number[]) {
+    ids = Array.from(new Set(ids));
+    const products = await this.prisma.product.findMany({
+      where: {
+        id: {
+          in: ids,
+        },
+      },
+    });
+
+    if (products.length !== ids.length) {
+      throw new RpcException({
+        status: HttpStatus.BAD_REQUEST,
+        message: 'Some products were not found',
+      });
+    }
+    return products;
   }
 }

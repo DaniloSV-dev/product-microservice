@@ -39,4 +39,9 @@ export class ProductsController {
   remove(@Payload('id', ParseIntPipe) id: number) {
     return this.productsService.remove(id);
   }
+
+  @MessagePattern({ cmd: PRODUCT_COMMANDS.validateProduct })
+  validateProduct(@Payload() ids: number[]) {
+    return this.productsService.validateProducts(ids);
+  }
 }
